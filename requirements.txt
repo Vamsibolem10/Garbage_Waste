@@ -1,0 +1,8 @@
+
+flask
+tensorflow
+numpy
+pillow
+mistralai
+python-dotenv
+matplotlib

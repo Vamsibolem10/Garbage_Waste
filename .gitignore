@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.h5
+static/uploads/*
+!static/uploads/.gitkeep
+model/
+dataset/
+datasets/
+.DS_Store
+*.pyc

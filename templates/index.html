@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoSense AI | Smart Waste Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --google-blue: #1a73e8;
+            --google-blue-hover: #1765cc;
+            --bg: #ffffff;
+            --card-bg: #ffffff;
+            --border: #dadce0;
+            --text: #202124;
+            --text-dim: #5f6368;
+            --surface: #f8f9fa;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 1.5rem 2rem;
+            text-align: center;
+            border-bottom: 1px solid var(--border);
+            background: #fff;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            font-weight: 500;
+            color: var(--google-blue);
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            color: var(--text-dim);
+            margin-top: 0.25rem;
+            font-size: 0.9rem;
+        }
+
+        main {
+            flex: 1;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2.5rem;
+        }
+
+        @media (max-width: 968px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            margin-bottom: 1.25rem;
+            font-weight: 500;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Material Card */
+        .glass-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 1px 3px rgba(60, 64, 67, 0.3), 0 4px 8px 3px rgba(60, 64, 67, 0.15);
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            background: var(--surface);
+        }
+
+        .upload-zone:hover {
+            background: #f1f3f4;
+        }
+
+        .upload-zone input {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            display: block;
+            color: var(--google-blue);
+        }
+
+        #preview-img {
+            max-width: 100%;
+            border-radius: 4px;
+            display: none;
+            margin-top: 1rem;
+            border: 1px solid var(--border);
+        }
+
+        button.btn-primary {
+            background-color: var(--google-blue);
+            color: #fff;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            font-weight: 500;
+            width: 100%;
+            margin-top: 1.5rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.2s, box-shadow 0.2s;
+            box-shadow: 0 1px 2px 0 rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15);
+        }
+
+        button.btn-primary:hover {
+            background-color: var(--google-blue-hover);
+            box-shadow: 0 1px 3px 0 rgba(60, 64, 67, .3), 0 4px 8px 3px rgba(60, 64, 67, .15);
+        }
+
+        /* Results Card */
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .badge {
+            background: #e8f0fe;
+            color: var(--google-blue);
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .recommendation-content {
+            background: var(--surface);
+            border-radius: 8px;
+            padding: 1.25rem;
+            line-height: 1.6;
+            font-size: 0.9rem;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .recommendation-content strong {
+            color: var(--google-blue);
+        }
+
+        /* Chat Section */
+        .chat-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            height: 450px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            box-shadow: 0 1px 2px 0 rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15);
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 0.8rem 1rem;
+            border-radius: 18px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .msg-user {
+            align-self: flex-end;
+            background: var(--google-blue);
+            color: white;
+            border-top-right-radius: 4px;
+        }
+
+        .msg-ai {
+            align-self: flex-start;
+            background: #f1f3f4;
+            color: var(--text);
+            border-top-left-radius: 4px;
+        }
+
+        .chat-input-container {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .chat-input-container input {
+            flex: 1;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 0.75rem 1rem;
+            color: var(--text);
+            outline: none;
+        }
+
+        .chat-input-container input:focus {
+            border-color: var(--google-blue);
+            box-shadow: inset 0 0 0 1px var(--google-blue);
+        }
+
+        .loader {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-glow"></div>
+
+    <header>
+        <h1>EcoSense AI</h1>
+        <p>Smart Waste Classification & Sustainable Guidance</p>
+    </header>
+
+    <main>
+        <!-- Left Side: Classification -->
+        <div class="classification-section">
+            <h2 class="section-title"><span>♻️</span> Classification Engine</h2>
+
+            <div class="glass-card">
+                <form id="classify-form">
+                    <div class="upload-zone" id="drop-zone">
+                        <span class="upload-icon">📸</span>
+                        <p id="upload-status">Click or Drag Waste Image</p>
+                        <input type="file" name="image" id="image-input" accept="image/*" required>
+                        <img id="preview-img" src="" alt="Preview">
+                    </div>
+                    <button type="submit" class="btn-primary" id="classify-btn">
+                        <span id="btn-text">ANALYZE MATERIAL</span>
+                        <div class="loader" id="classify-loader"></div>
+                    </button>
+                </form>
+
+                <div id="results-container" style="margin-top: 2rem;">
+                    <div class="result-header">
+                        <h3 id="predicted-category" style="text-transform: capitalize;">Plastic</h3>
+                        <span class="badge" id="confidence-score">98.5% Match</span>
+                    </div>
+                    <div class="recommendation-content" id="recommendation-text">
+                        <!-- AI content will be injected here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Interaction -->
+        <div class="chat-section">
+            <h2 class="section-title"><span>💬</span> Sustainability Assistant</h2>
+
+            <div class="chat-box" id="chat-box">
+                <div class="message msg-ai">
+                    Hello! I'm your sustainability assistant. Upload an image to start, or ask me anything about waste
+                    management and eco-friendly living!
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <input type="text" id="chat-input" placeholder="Ask a question..." autocomplete="off">
+                <button class="btn-primary" style="margin:0; width: auto;" id="send-btn">SEND</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const classifyForm = document.getElementById('classify-form');
+        const imageInput = document.getElementById('image-input');
+        const previewImg = document.getElementById('preview-img');
+        const uploadStatus = document.getElementById('upload-status');
+        const dropZone = document.getElementById('drop-zone');
+        const resultsContainer = document.getElementById('results-container');
+        const classifyBtn = document.getElementById('classify-btn');
+        const classifyLoader = document.getElementById('classify-loader');
+        const btnText = document.getElementById('btn-text');
+
+        let currentWasteType = null;
+
+        // Image Preview
+        imageInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (fn) => {
+                    previewImg.src = fn.target.result;
+                    previewImg.style.display = 'block';
+                    uploadStatus.style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        // Classification Request
+        classifyForm.onsubmit = async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(classifyForm);
+
+            // UI States
+            classifyBtn.disabled = true;
+            classifyLoader.style.display = 'inline-block';
+            btnText.style.display = 'none';
+            resultsContainer.style.display = 'none';
+
+            try {
+                const response = await fetch('/classify', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    document.getElementById('predicted-category').innerText = data.prediction;
+                    document.getElementById('confidence-score').innerText = `${data.confidence} Match`;
+
+                    // Format recommendation text (simple markdown to HTML)
+                    const formattedText = data.recommendation
+                        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                        .replace(/\n/g, '<br>');
+
+                    document.getElementById('recommendation-text').innerHTML = formattedText;
+                    resultsContainer.style.display = 'block';
+                    currentWasteType = data.prediction;
+
+                    // Add a hint to the chat
+                    addMessage(`I've analyzed the image. It looks like ${data.prediction}. You can ask more specific questions about it here!`, 'ai');
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Connection lost. Please try again.");
+            } finally {
+                classifyBtn.disabled = false;
+                classifyLoader.style.display = 'none';
+                btnText.style.display = 'inline-block';
+            }
+        };
+
+        // Chat Logic
+        const chatBox = document.getElementById('chat-box');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        function addMessage(text, sender) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message msg-${sender}`;
+            msgDiv.innerText = text;
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        async function handleChat() {
+            const query = chatInput.value.trim();
+            if (!query) return;
+
+            addMessage(query, 'user');
+            chatInput.value = '';
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query: query,
+                        context_waste: currentWasteType
+                    })
+                });
+                const data = await response.json();
+                addMessage(data.response, 'ai');
+            } catch (err) {
+                addMessage("Sorry, I'm having trouble connecting right now.", 'ai');
+            }
+        }
+
+        sendBtn.onclick = handleChat;
+        chatInput.onkeypress = (e) => { if (e.key === 'Enter') handleChat(); };
+
+    </script>
+</body>
+
+</html>
