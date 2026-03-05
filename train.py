@@ -5,7 +5,7 @@ from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint, ReduceLRO
 from utils.model_builder import build_efficientnet_b0
 
 # Configuration
-DATASET_DIR = "datasets/original" # Updated to point to your provided dataset path
+DATASET_DIR = "dataset/original" # Updated to point to your provided dataset path
 BATCH_SIZE = 32
 IMG_SIZE = 224
 EPOCHS = 20

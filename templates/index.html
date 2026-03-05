@@ -91,6 +91,7 @@
         }
 
         .upload-zone {
+            position: relative;
             border: 2px dashed var(--border);
             border-radius: 8px;
             padding: 3rem;
@@ -106,9 +107,13 @@
 
         .upload-zone input {
             position: absolute;
-            inset: 0;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             opacity: 0;
             cursor: pointer;
+            z-index: 10;
         }
 
         .upload-icon {
@@ -120,9 +125,11 @@
 
         #preview-img {
             max-width: 100%;
+            max-height: 250px;
+            object-fit: contain;
             border-radius: 4px;
             display: none;
-            margin-top: 1rem;
+            margin: 0 auto;
             border: 1px solid var(--border);
         }
 
@@ -246,6 +253,59 @@
             animation: spin 0.8s linear infinite;
         }
 
+        .chat-loader {
+            display: none;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(0, 0, 0, 0.1);
+            border-top-color: var(--google-blue);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 0.5rem;
+            align-self: center;
+        }
+
+        #results-container {
+            display: none;
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 12px 16px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background-color: #9aa0a6;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing-dot:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0);
+            }
+
+            40% {
+                transform: scale(1);
+            }
+        }
+
         @keyframes spin {
             to {
                 transform: rotate(360deg);
@@ -265,12 +325,11 @@
     <main>
         <!-- Left Side: Classification -->
         <div class="classification-section">
-            <h2 class="section-title"><span>♻️</span> Classification Engine</h2>
+            <h2 class="section-title">Classification Engine</h2>
 
             <div class="glass-card">
                 <form id="classify-form">
                     <div class="upload-zone" id="drop-zone">
-                        <span class="upload-icon">📸</span>
                         <p id="upload-status">Click or Drag Waste Image</p>
                         <input type="file" name="image" id="image-input" accept="image/*" required>
                         <img id="preview-img" src="" alt="Preview">
@@ -281,10 +340,9 @@
                     </button>
                 </form>
 
-                <div id="results-container" style="margin-top: 2rem;">
+                <div id="results-container" style="margin-top: 2rem; display: none;">
                     <div class="result-header">
                         <h3 id="predicted-category" style="text-transform: capitalize;">Plastic</h3>
-                        <span class="badge" id="confidence-score">98.5% Match</span>
                     </div>
                     <div class="recommendation-content" id="recommendation-text">
                         <!-- AI content will be injected here -->
@@ -295,7 +353,7 @@
 
         <!-- Right Side: Interaction -->
         <div class="chat-section">
-            <h2 class="section-title"><span>💬</span> Sustainability Assistant</h2>
+            <h2 class="section-title">Sustainability Assistant</h2>
 
             <div class="chat-box" id="chat-box">
                 <div class="message msg-ai">
@@ -306,7 +364,11 @@
 
             <div class="chat-input-container">
                 <input type="text" id="chat-input" placeholder="Ask a question..." autocomplete="off">
-                <button class="btn-primary" style="margin:0; width: auto;" id="send-btn">SEND</button>
+                <button class="btn-primary" style="margin:0; width: auto; display: flex; align-items: center; gap: 8px;"
+                    id="send-btn">
+                    <span>SEND</span>
+                    <div class="chat-loader" id="chat-loader"></div>
+                </button>
             </div>
         </div>
     </main>
@@ -324,7 +386,7 @@
 
         let currentWasteType = null;
 
-        // Image Preview
+        // Image Preview and Auto-Submit
         imageInput.onchange = (e) => {
             const file = e.target.files[0];
             if (file) {
@@ -333,6 +395,10 @@
                     previewImg.src = fn.target.result;
                     previewImg.style.display = 'block';
                     uploadStatus.style.display = 'none';
+
+                    // Auto-trigger analysis
+                    console.log("Image selected, triggering analysis...");
+                    typeof classifyForm.requestSubmit === 'function' ? classifyForm.requestSubmit() : classifyForm.dispatchEvent(new Event('submit', { cancelable: true }));
                 };
                 reader.readAsDataURL(file);
             }
@@ -341,13 +407,14 @@
         // Classification Request
         classifyForm.onsubmit = async (e) => {
             e.preventDefault();
+            console.log("Analysis started...");
 
             const formData = new FormData(classifyForm);
 
             // UI States
             classifyBtn.disabled = true;
             classifyLoader.style.display = 'inline-block';
-            btnText.style.display = 'none';
+            btnText.innerText = 'ANALYZING...';
             resultsContainer.style.display = 'none';
 
             try {
@@ -355,55 +422,86 @@
                     method: 'POST',
                     body: formData
                 });
+
+                if (!response.ok) throw new Error(`Server error: ${response.status}`);
+
                 const data = await response.json();
+                console.log("Analysis data received:", data);
 
                 if (data.error) {
-                    alert(data.error);
+                    alert("AI Error: " + data.error);
                 } else {
                     document.getElementById('predicted-category').innerText = data.prediction;
-                    document.getElementById('confidence-score').innerText = `${data.confidence} Match`;
 
-                    // Format recommendation text (simple markdown to HTML)
-                    const formattedText = data.recommendation
+                    const rawRecommendation = data.recommendation || "";
+
+                    // Improved Markdown to HTML parser
+                    let formattedText = rawRecommendation
+                        .replace(/(Waste Type|Disposal Advice|Recycling \/ Reuse|Environmental Impact)/g, '<strong style="color: var(--google-blue); font-size: 1.05rem; display: block; margin-top: 10px;">$1</strong>')
+                        .replace(/### (.*?)\n/g, '<h4>$1</h4>')
                         .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                        .replace(/\* (.*?)\n/g, '<li>$1</li>')
+                        .replace(/\n\n/g, '<p></p>')
                         .replace(/\n/g, '<br>');
+
+                    if (!rawRecommendation) {
+                        formattedText = "<em>AI could not generate a recommendation for this type.</em>";
+                    }
 
                     document.getElementById('recommendation-text').innerHTML = formattedText;
                     resultsContainer.style.display = 'block';
                     currentWasteType = data.prediction;
 
-                    // Add a hint to the chat
-                    addMessage(`I've analyzed the image. It looks like ${data.prediction}. You can ask more specific questions about it here!`, 'ai');
+                    addMessage(`Analysis complete: It's ${data.prediction}. I've provided disposal tips in the dashboard!`, 'ai');
                 }
             } catch (err) {
-                console.error(err);
-                alert("Connection lost. Please try again.");
+                console.error("Classification failure:", err);
+                alert("Classification failed: " + err.message);
             } finally {
                 classifyBtn.disabled = false;
                 classifyLoader.style.display = 'none';
-                btnText.style.display = 'inline-block';
+                btnText.innerText = 'ANALYZE MATERIAL';
             }
         };
 
-        // Chat Logic
-        const chatBox = document.getElementById('chat-box');
-        const chatInput = document.getElementById('chat-input');
+        const chatLoader = document.getElementById('chat-loader');
         const sendBtn = document.getElementById('send-btn');
+        const chatInput = document.getElementById('chat-input');
+        const chatBox = document.getElementById('chat-box');
 
         function addMessage(text, sender) {
             const msgDiv = document.createElement('div');
             msgDiv.className = `message msg-${sender}`;
-            msgDiv.innerText = text;
+
+            // Allow basic bolding in chat too, plus the highlighted keyword rule
+            let styledText = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/(Waste Type|Disposal Advice|Recycling \/ Reuse|Environmental Impact)/g, '<strong style="color: var(--google-blue);">$1</strong>')
+                .replace(/\n/g, '<br>');
+
+            msgDiv.innerHTML = styledText;
+
             chatBox.appendChild(msgDiv);
             chatBox.scrollTop = chatBox.scrollHeight;
         }
 
         async function handleChat() {
             const query = chatInput.value.trim();
-            if (!query) return;
+            if (!query || sendBtn.disabled) return;
 
             addMessage(query, 'user');
             chatInput.value = '';
+
+            // UI States
+            sendBtn.disabled = true;
+            chatLoader.style.display = 'inline-block';
+
+            // Show typing indicator
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message msg-ai typing-indicator';
+            typingDiv.id = 'typing-element';
+            typingDiv.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+            chatBox.appendChild(typingDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
 
             try {
                 const response = await fetch('/chat', {
@@ -414,10 +512,29 @@
                         context_waste: currentWasteType
                     })
                 });
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
                 const data = await response.json();
-                addMessage(data.response, 'ai');
+
+                // Remove typing indicator
+                const typingObj = document.getElementById('typing-element');
+                if (typingObj) chatBox.removeChild(typingObj);
+
+                if (data.error) {
+                    addMessage("Error: " + data.error, 'ai');
+                } else {
+                    addMessage(data.response, 'ai');
+                }
             } catch (err) {
-                addMessage("Sorry, I'm having trouble connecting right now.", 'ai');
+                console.error("Chat failure:", err);
+                const typingObj = document.getElementById('typing-element');
+                if (typingObj) chatBox.removeChild(typingObj);
+
+                addMessage("I'm having trouble connecting to the server. Please check your internet or the terminal logs.", 'ai');
+            } finally {
+                sendBtn.disabled = false;
+                chatLoader.style.display = 'none';
             }
         }
 
